@@ -163,6 +163,128 @@ function EditModal({ item, onClose }) {
   );
 }
 
+function ProjectPickerModal({ item, onClose }) {
+  const { projects, updateItem } = useMedia();
+  const [selected, setSelected] = useState(item.projectId || '');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    function onKey(e) { if (e.key === 'Escape') onClose(); }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  async function handleSave(e) {
+    e.preventDefault();
+    setSaving(true);
+    await updateItem(item.id, { projectId: selected || null });
+    setSaving(false);
+    onClose();
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      onClick={e => e.target === e.currentTarget && onClose()}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 1000,
+        background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
+      }}
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 16, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 16 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        style={{ background: '#fff', borderRadius: 28, padding: 32, width: '100%', maxWidth: 380 }}
+      >
+        <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>Add to project</div>
+        <div style={{ fontSize: 13, color: '#aaa', marginBottom: 20 }}>
+          {item.title || 'Untitled'}
+        </div>
+        <form onSubmit={handleSave}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
+            {/* No project option */}
+            <label style={{
+              display: 'flex', alignItems: 'center', gap: 12,
+              padding: '12px 14px', borderRadius: 14,
+              border: `1.5px solid ${selected === '' ? '#0a0a0a' : '#e2e2e2'}`,
+              cursor: 'pointer', transition: 'all 0.15s',
+              background: selected === '' ? '#f5f5f5' : '#fafafa',
+            }}>
+              <input
+                type="radio" name="project" value=""
+                checked={selected === ''}
+                onChange={() => setSelected('')}
+                style={{ display: 'none' }}
+              />
+              <div style={{
+                width: 16, height: 16, borderRadius: '50%',
+                border: `2px solid ${selected === '' ? '#0a0a0a' : '#ccc'}`,
+                background: selected === '' ? '#0a0a0a' : 'transparent',
+                flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                {selected === '' && <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#fff' }} />}
+              </div>
+              <span style={{ fontSize: 14, color: '#555' }}>No project</span>
+            </label>
+
+            {projects.map(p => (
+              <label key={p.id} style={{
+                display: 'flex', alignItems: 'center', gap: 12,
+                padding: '12px 14px', borderRadius: 14,
+                border: `1.5px solid ${selected === p.id ? '#0a0a0a' : '#e2e2e2'}`,
+                cursor: 'pointer', transition: 'all 0.15s',
+                background: selected === p.id ? '#f5f5f5' : '#fafafa',
+              }}>
+                <input
+                  type="radio" name="project" value={p.id}
+                  checked={selected === p.id}
+                  onChange={() => setSelected(p.id)}
+                  style={{ display: 'none' }}
+                />
+                <div style={{
+                  width: 16, height: 16, borderRadius: '50%',
+                  border: `2px solid ${selected === p.id ? '#0a0a0a' : '#ccc'}`,
+                  background: selected === p.id ? '#0a0a0a' : 'transparent',
+                  flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  {selected === p.id && <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#fff' }} />}
+                </div>
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 500, color: '#0a0a0a' }}>{p.name}</div>
+                  {p.pages.length > 0 && (
+                    <div style={{ fontSize: 11, color: '#aaa' }}>{p.pages.length} {p.pages.length === 1 ? 'page' : 'pages'}</div>
+                  )}
+                </div>
+              </label>
+            ))}
+
+            {projects.length === 0 && (
+              <div style={{ fontSize: 13, color: '#bbb', textAlign: 'center', padding: '20px 0' }}>
+                No projects yet. Create one in the Projects tab.
+              </div>
+            )}
+          </div>
+
+          <button type="submit" disabled={saving} style={{
+            width: '100%', padding: '12px', borderRadius: 32, fontSize: 14, fontWeight: 600,
+            background: '#0a0a0a', color: '#fff', border: 'none', cursor: 'pointer',
+            opacity: saving ? 0.6 : 1, marginBottom: 8,
+          }}>
+            {saving ? 'Saving…' : 'Confirm'}
+          </button>
+          <button type="button" onClick={onClose} style={{
+            width: '100%', padding: '11px', borderRadius: 32, fontSize: 13.5,
+            background: '#f0f0f0', color: '#555', border: 'none', cursor: 'pointer',
+          }}>Cancel</button>
+        </form>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 export default function MediaCard({ item }) {
   const { user } = useAuth();
   const { deleteItem } = useMedia();
@@ -170,6 +292,7 @@ export default function MediaCard({ item }) {
   const [imgError, setImgError] = useState(false);
   const [lightbox, setLightbox] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [addingToProject, setAddingToProject] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const videoRef = useRef(null);
 
@@ -263,45 +386,37 @@ export default function MediaCard({ item }) {
                 padding: '14px',
               }}
             >
-              {/* Owner actions */}
-              {isOwner && (
-                <div
-                  data-menu="true"
-                  style={{ position: 'absolute', top: 10, right: 10, display: 'flex', gap: 6 }}
-                  onClick={e => e.stopPropagation()}
+              {/* Top-right actions */}
+              <div
+                data-menu="true"
+                style={{ position: 'absolute', top: 10, right: 10, display: 'flex', gap: 6 }}
+                onClick={e => e.stopPropagation()}
+              >
+                {/* Add to project */}
+                <button
+                  onClick={() => setAddingToProject(true)}
+                  title="Add to project"
+                  style={{
+                    width: 30, height: 30, borderRadius: '50%',
+                    background: 'rgba(255,255,255,0.9)', border: 'none',
+                    cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}
                 >
-                  {/* Edit */}
-                  <button
-                    onClick={() => setEditing(true)}
-                    title="Edit"
-                    style={{
-                      width: 30, height: 30, borderRadius: '50%',
-                      background: 'rgba(255,255,255,0.9)', border: 'none',
-                      cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    }}
-                  >
-                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#333" strokeWidth="1.8">
-                      <path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z"/>
-                    </svg>
-                  </button>
+                  <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="#333" strokeWidth="1.8">
+                    <rect x="1" y="3" width="12" height="10" rx="2"/>
+                    <path d="M1 6h12"/>
+                    <path d="M5 1h4"/>
+                    <line x1="7" y1="8.5" x2="7" y2="11.5"/>
+                    <line x1="5.5" y1="10" x2="8.5" y2="10"/>
+                  </svg>
+                </button>
 
-                  {/* Delete */}
-                  {confirmDelete ? (
+                {/* Owner-only: Edit + Delete */}
+                {isOwner && (
+                  <>
                     <button
-                      onClick={handleDelete}
-                      style={{
-                        padding: '0 12px', height: 30, borderRadius: 32,
-                        background: '#e53e3e', border: 'none',
-                        cursor: 'pointer', fontSize: 11, fontWeight: 600, color: '#fff',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      Confirm
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => setConfirmDelete(true)}
-                      title="Delete"
+                      onClick={() => setEditing(true)}
+                      title="Edit"
                       style={{
                         width: 30, height: 30, borderRadius: '50%',
                         background: 'rgba(255,255,255,0.9)', border: 'none',
@@ -309,14 +424,42 @@ export default function MediaCard({ item }) {
                       }}
                     >
                       <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#333" strokeWidth="1.8">
-                        <polyline points="2 4 12 4"/>
-                        <path d="M5 4V2h4v2"/>
-                        <path d="M3 4l1 8h6l1-8"/>
+                        <path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z"/>
                       </svg>
                     </button>
-                  )}
-                </div>
-              )}
+
+                    {confirmDelete ? (
+                      <button
+                        onClick={handleDelete}
+                        style={{
+                          padding: '0 12px', height: 30, borderRadius: 32,
+                          background: '#e53e3e', border: 'none',
+                          cursor: 'pointer', fontSize: 11, fontWeight: 600, color: '#fff',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        Confirm
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => setConfirmDelete(true)}
+                        title="Delete"
+                        style={{
+                          width: 30, height: 30, borderRadius: '50%',
+                          background: 'rgba(255,255,255,0.9)', border: 'none',
+                          cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#333" strokeWidth="1.8">
+                          <polyline points="2 4 12 4"/>
+                          <path d="M5 4V2h4v2"/>
+                          <path d="M3 4l1 8h6l1-8"/>
+                        </svg>
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
 
               {/* Title + uploader */}
               <div style={{ color: '#fff', fontSize: 13, fontWeight: 500, marginBottom: 8, lineHeight: 1.3 }}>
@@ -339,6 +482,9 @@ export default function MediaCard({ item }) {
       </AnimatePresence>
       <AnimatePresence>
         {editing && <EditModal item={item} onClose={() => setEditing(false)} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {addingToProject && <ProjectPickerModal item={item} onClose={() => setAddingToProject(false)} />}
       </AnimatePresence>
     </>
   );

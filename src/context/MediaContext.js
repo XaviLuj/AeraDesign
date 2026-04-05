@@ -151,9 +151,12 @@ export function MediaProvider({ children }) {
   }
 
   async function updateItem(itemId, changes) {
-    const { error } = await supabase.from('media_items').update({
-      title: changes.title,
-    }).eq('id', itemId);
+    const update = {};
+    if (changes.title !== undefined) update.title = changes.title;
+    if (changes.projectId !== undefined) update.project_id = changes.projectId;
+    if (changes.pageId !== undefined) update.page_id = changes.pageId;
+
+    const { error } = await supabase.from('media_items').update(update).eq('id', itemId);
     if (error) { console.error('updateItem error:', error); return; }
     setItems(prev => prev.map(i => i.id === itemId ? { ...i, ...changes } : i));
   }
