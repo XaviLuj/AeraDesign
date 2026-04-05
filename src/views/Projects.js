@@ -29,13 +29,6 @@ const s = {
   projectInfo: { padding: '14px 18px' },
   projectName: { fontSize: 15, fontWeight: 600 },
   projectMeta: { fontSize: 12, color: '#aaa', marginTop: 3 },
-  addBtn: {
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    gap: 6, padding: '10px 0', borderRadius: 24,
-    border: '1.5px dashed #d0d0d0', cursor: 'pointer',
-    fontSize: 13, fontWeight: 500, color: '#888', background: 'transparent',
-    transition: 'all 0.15s', width: '100%',
-  },
   iconBtn: {
     width: 26, height: 26, borderRadius: '50%',
     background: 'rgba(0,0,0,0.06)', border: 'none',
@@ -173,14 +166,13 @@ function RenameModal({ label, current, onSave, onClose }) {
   );
 }
 
-export default function Projects({ searchQuery }) {
+export default function Projects({ searchQuery, showNewProject, setShowNewProject, showNewFolder, setShowNewFolder }) {
   const { folders, projects, items, addProject, addFolder, updateProject, deleteProject, updateFolder, deleteFolder } = useMedia();
   const [activeProjectId, setActiveProjectId] = useState(null);
-  const [showNewProject, setShowNewProject] = useState(false);
-  const [showNewFolder, setShowNewFolder] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [newProjectFolder, setNewProjectFolder] = useState('');
   const [newFolderName, setNewFolderName] = useState('');
+
   const [expandedFolders, setExpandedFolders] = useState([]);
   const [renaming, setRenaming] = useState(null); // { type: 'project'|'folder', id, name }
 
@@ -233,17 +225,8 @@ export default function Projects({ searchQuery }) {
       {/* Folders section */}
       {!searchQuery && (
         <div style={s.section}>
-          <div style={{ display: 'flex', alignItems: 'center', marginBottom: 12 }}>
+          <div style={{ marginBottom: 12 }}>
             <div style={s.sectionTitle}>Folders</div>
-            <div style={{ flex: 1 }} />
-            {!showNewFolder && (
-              <button
-                onClick={() => setShowNewFolder(true)}
-                style={{ fontSize: 12, color: '#aaa', background: 'none', border: 'none', cursor: 'pointer' }}
-              >
-                + New folder
-              </button>
-            )}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -304,9 +287,6 @@ export default function Projects({ searchQuery }) {
                               onDelete={() => deleteProject(p.id)}
                             />
                           ))}
-                          <button style={s.addBtn} onClick={() => { setNewProjectFolder(folder.id); setShowNewProject(true); }}>
-                            + New project
-                          </button>
                         </div>
                       </motion.div>
                     )}
@@ -344,17 +324,8 @@ export default function Projects({ searchQuery }) {
 
       {/* Projects section */}
       <div style={s.section}>
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 12 }}>
+        <div style={{ marginBottom: 12 }}>
           <div style={s.sectionTitle}>Projects</div>
-          <div style={{ flex: 1 }}/>
-          {!showNewProject && (
-            <button
-              onClick={() => setShowNewProject(true)}
-              style={{ fontSize: 12, color: '#aaa', background: 'none', border: 'none', cursor: 'pointer' }}
-            >
-              + New project
-            </button>
-          )}
         </div>
 
         {/* New project form */}
@@ -403,11 +374,6 @@ export default function Projects({ searchQuery }) {
               onDelete={() => deleteProject(p.id)}
             />
           ))}
-          {!searchQuery && (
-            <button style={s.addBtn} onClick={() => setShowNewProject(true)}>
-              + New project
-            </button>
-          )}
         </div>
       </div>
 
