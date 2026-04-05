@@ -96,7 +96,7 @@ export default function Header({ view, setView, onUpload, onNewProject, onNewFol
         {view === 'projects' ? (
           <>
             <button
-              onClick={onNewProject}
+              onClick={onNewFolder}
               style={{
                 display: 'flex', alignItems: 'center', gap: 6,
                 padding: '8px 18px', borderRadius: 32, fontSize: 13.5, fontWeight: 500,
@@ -104,14 +104,10 @@ export default function Header({ view, setView, onUpload, onNewProject, onNewFol
                 flexShrink: 0,
               }}
             >
-              <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="7" y1="1" x2="7" y2="13"/>
-                <line x1="1" y1="7" x2="13" y2="7"/>
-              </svg>
-              New project
+              New folder
             </button>
             <button
-              onClick={onNewFolder}
+              onClick={onNewProject}
               style={{
                 display: 'flex', alignItems: 'center', gap: 6,
                 padding: '8px 16px', borderRadius: 32, fontSize: 13.5, fontWeight: 500,
@@ -119,7 +115,7 @@ export default function Header({ view, setView, onUpload, onNewProject, onNewFol
                 flexShrink: 0,
               }}
             >
-              New folder
+              New project
             </button>
           </>
         ) : (
@@ -143,18 +139,15 @@ export default function Header({ view, setView, onUpload, onNewProject, onNewFol
         <div style={{ position: 'relative' }} ref={dropRef}>
           <div
             onClick={() => setDropOpen(v => !v)}
-            style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flexShrink: 0 }}
+            style={{ cursor: 'pointer', flexShrink: 0 }}
           >
-            <span style={{ fontSize: 13.5, fontWeight: 500, color: '#0a0a0a', whiteSpace: 'nowrap' }}>
-              {user?.name}
-            </span>
             <img
               src={user?.avatar}
               alt={user?.name}
               style={{
                 width: 32, height: 32, borderRadius: '50%', background: '#e5e5ea',
-                cursor: 'pointer', objectFit: 'cover', flexShrink: 0,
-                border: '2px solid transparent',
+                objectFit: 'cover', display: 'block',
+                border: '2px solid #d1d1d6',
               }}
               onError={e => { e.target.style.display = 'none'; }}
             />

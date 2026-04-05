@@ -23,12 +23,13 @@ const s = {
     cursor: 'pointer', border: '1px solid #e5e5ea', transition: 'box-shadow 0.15s',
   },
   projectCover: {
-    display: 'flex', flexDirection: 'row', gap: 3,
-    padding: 4, height: 120, background: '#e5e5ea',
+    display: 'flex', flexDirection: 'row', gap: 8,
+    padding: '0 10px 10px', height: 190, background: '#fff',
+    overflow: 'hidden',
   },
   projectInfo: { padding: '14px 18px' },
-  projectName: { fontSize: 15, fontWeight: 600 },
-  projectMeta: { fontSize: 12, color: '#aaa', marginTop: 3 },
+  projectName: { fontSize: 18, fontWeight: 700, color: '#0a0a0a', marginBottom: 4 },
+  projectMeta: { fontSize: 13, color: '#8e8e93' },
   iconBtn: {
     width: 26, height: 26, borderRadius: '50%',
     background: 'rgba(0,0,0,0.06)', border: 'none',
@@ -44,38 +45,56 @@ const s = {
 };
 
 function ProjectCard({ project, items, onClick, onEdit, onDelete }) {
-  const coverItems = items.filter(i => i.projectId === project.id).slice(0, 4);
+  const projectItems = items.filter(i => i.projectId === project.id);
+  const coverItems = projectItems.slice(0, 5);
   const [hovered, setHovered] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
     <motion.div
-      style={{ ...s.projectCard, boxShadow: hovered ? '0 8px 32px rgba(0,0,0,0.08)' : 'none', position: 'relative' }}
+      style={{
+        ...s.projectCard,
+        boxShadow: hovered ? '0 8px 32px rgba(0,0,0,0.08)' : 'none',
+        position: 'relative',
+      }}
       onHoverStart={() => setHovered(true)}
       onHoverEnd={() => { setHovered(false); setConfirmDelete(false); }}
       whileHover={{ y: -2 }}
       transition={{ duration: 0.15 }}
     >
       <div onClick={onClick}>
-        <div style={s.projectCover}>
-          {[0,1,2,3].map(i => (
-            <div key={i} style={{ flex: 1, borderRadius: 8, overflow: 'hidden', background: '#d1d1d6' }}>
-              {coverItems[i] ? (
-                <img
-                  src={coverItems[i].thumbnail}
-                  alt=""
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              ) : null}
-            </div>
-          ))}
-        </div>
-        <div style={s.projectInfo}>
+        {/* Title + count at top */}
+        <div style={{ padding: '20px 20px 14px' }}>
           <div style={s.projectName}>{project.name}</div>
           <div style={s.projectMeta}>
-            {items.filter(i => i.projectId === project.id).length} artifacts
-            · {project.pages.length} {project.pages.length === 1 ? 'page' : 'pages'}
+            {projectItems.length} {projectItems.length === 1 ? 'item' : 'items'}
           </div>
+        </div>
+
+        {/* Horizontal image strip */}
+        <div style={s.projectCover}>
+          {coverItems.length === 0 ? (
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ fontSize: 12, color: '#c7c7cc' }}>No media yet</span>
+            </div>
+          ) : (
+            coverItems.map((item, i) => (
+              <img
+                key={i}
+                src={item.thumbnail}
+                alt=""
+                style={{
+                  height: '100%',
+                  width: 'auto',
+                  minWidth: 100,
+                  maxWidth: 200,
+                  borderRadius: 12,
+                  objectFit: 'cover',
+                  flexShrink: 0,
+                }}
+              />
+            ))
+          )}
         </div>
       </div>
 
@@ -84,10 +103,7 @@ function ProjectCard({ project, items, onClick, onEdit, onDelete }) {
         {hovered && (
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            style={{
-              position: 'absolute', top: 10, right: 10,
-              display: 'flex', gap: 5,
-            }}
+            style={{ position: 'absolute', top: 14, right: 14, display: 'flex', gap: 5 }}
             onClick={e => e.stopPropagation()}
           >
             <button style={s.iconBtn} onClick={onEdit} title="Rename">
