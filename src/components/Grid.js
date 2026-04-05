@@ -21,12 +21,13 @@ export default function Grid({ items, columns }) {
 
   return (
     <div style={{
-      display: 'grid',
-      gridTemplateColumns: `repeat(${columns}, 1fr)`,
-      gap: 12,
+      columns: columns,
+      columnGap: 12,
     }}>
       {items.map(item => (
-        <MediaCard key={item.id} item={item} columns={columns} />
+        <div key={item.id} style={{ breakInside: 'avoid', marginBottom: 12 }}>
+          <MediaCard item={item} />
+        </div>
       ))}
     </div>
   );

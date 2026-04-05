@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build output
+build/
+
+# Environment variables (keep these secret!)
+.env
+.env.local
+.env.production
+
+# macOS
+.DS_Store
+
+# Logs
+npm-debug.log*

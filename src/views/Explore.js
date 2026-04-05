@@ -9,7 +9,7 @@ const TYPE_MAP = { Images: 'image', Videos: 'video', GIFs: 'gif', SVGs: 'svg', L
 
 export default function Explore({ searchQuery }) {
   const { items } = useMedia();
-  const [columns, setColumns] = useState(4);
+  const [columns, setColumns] = useState(3);
   const [filter, setFilter] = useState('All');
 
   const filtered = useMemo(() => {
@@ -51,7 +51,7 @@ export default function Explore({ searchQuery }) {
             </button>
           ))}
         </div>
-        <ColumnSlider columns={columns} setColumns={setColumns} min={1} max={8} />
+        <ColumnSlider columns={columns} setColumns={setColumns} min={1} max={6} />
       </div>
 
       {/* Count */}

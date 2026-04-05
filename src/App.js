@@ -10,10 +10,17 @@ import Projects from './views/Projects';
 import './App.css';
 
 function AppShell() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [view, setView] = useState('explore');
   const [showUpload, setShowUpload] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  if (loading) return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--bg)' }}>
+      <div style={{ width: 24, height: 24, border: '2.5px solid #e0e0e0', borderTopColor: '#0a0a0a', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
+  );
 
   if (!user) return <AuthModal />;
 

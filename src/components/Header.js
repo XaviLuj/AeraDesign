@@ -124,12 +124,20 @@ export default function Header({ view, setView, onUpload, searchQuery, setSearch
       </button>
 
       <div style={{ position: 'relative' }} ref={dropRef}>
-        <img
-          src={user?.avatar}
-          alt={user?.name}
-          style={s.avatar}
+        <div
           onClick={() => setDropOpen(v => !v)}
-        />
+          style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flexShrink: 0 }}
+        >
+          <span style={{ fontSize: 13.5, fontWeight: 500, color: '#0a0a0a', whiteSpace: 'nowrap' }}>
+            {user?.name}
+          </span>
+          <img
+            src={user?.avatar}
+            alt={user?.name}
+            style={s.avatar}
+            onError={e => { e.target.style.display = 'none'; }}
+          />
+        </div>
         <AnimatePresence>
           {dropOpen && (
             <motion.div

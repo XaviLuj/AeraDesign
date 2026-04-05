@@ -1,7 +1,8 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import { useMedia } from '../context/MediaContext';
+import { supabase } from '../lib/supabase';
 
 const MEDIA_TYPES = ['image', 'video', 'gif', 'svg', 'link'];
 
@@ -29,9 +30,7 @@ const s = {
     border: '1.5px solid #e2e2e2', fontSize: 14, outline: 'none',
     background: '#fafafa', color: '#0a0a0a', marginBottom: 14,
   },
-  typeRow: {
-    display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap',
-  },
+  typeRow: { display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' },
   typeBtn: (active) => ({
     padding: '6px 14px', borderRadius: 32, fontSize: 12.5, fontWeight: 500,
     background: active ? '#0a0a0a' : '#f0f0f0',
@@ -46,21 +45,55 @@ const s = {
   }),
   btn: {
     width: '100%', padding: '13px', borderRadius: 32, fontSize: 14, fontWeight: 600,
-    background: '#0a0a0a', color: '#fff', border: 'none', cursor: 'pointer',
-    marginTop: 4,
+    background: '#0a0a0a', color: '#fff', border: 'none', cursor: 'pointer', marginTop: 4,
   },
   btnSecondary: {
     width: '100%', padding: '11px', borderRadius: 32, fontSize: 13.5, fontWeight: 500,
-    background: '#f0f0f0', color: '#0a0a0a', border: 'none', cursor: 'pointer',
-    marginTop: 8,
+    background: '#f0f0f0', color: '#0a0a0a', border: 'none', cursor: 'pointer', marginTop: 8,
   },
   select: {
     width: '100%', padding: '11px 14px', borderRadius: 14,
     border: '1.5px solid #e2e2e2', fontSize: 14, outline: 'none',
-    background: '#fafafa', color: '#0a0a0a', marginBottom: 14,
-    appearance: 'none',
+    background: '#fafafa', color: '#0a0a0a', marginBottom: 14, appearance: 'none',
   },
 };
+
+function captureVideoThumbnail(file) {
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.muted = true;
+    video.playsInline = true;
+    const objUrl = URL.createObjectURL(file);
+    video.src = objUrl;
+    video.onloadeddata = () => {
+      video.currentTime = 1;
+    };
+    video.onseeked = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      URL.revokeObjectURL(objUrl);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    video.onerror = () => { URL.revokeObjectURL(objUrl); resolve(null); };
+  });
+}
+
+async function fetchOgData(url) {
+  try {
+    const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`);
+    const json = await res.json();
+    if (json.status === 'success') {
+      return {
+        thumbnail: json.data?.image?.url || json.data?.screenshot?.url || null,
+        title: json.data?.title || '',
+      };
+    }
+  } catch (_) {}
+  return { thumbnail: null, title: '' };
+}
 
 export default function UploadModal({ onClose, defaultProjectId }) {
   const { user } = useAuth();
@@ -73,19 +106,45 @@ export default function UploadModal({ onClose, defaultProjectId }) {
   const [drag, setDrag] = useState(false);
   const [preview, setPreview] = useState(null);
   const [localFile, setLocalFile] = useState(null);
+  const [ogThumbnail, setOgThumbnail] = useState(null);
+  const [ogFetching, setOgFetching] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const fileRef = useRef(null);
+  const debounceRef = useRef(null);
 
   const currentProject = projects.find(p => p.id === selectedProject);
 
-  function handleFile(file) {
+  // Auto-fetch OG data when a link URL is entered
+  const handleLinkUrlChange = useCallback((val) => {
+    setUrl(val);
+    setOgThumbnail(null);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (!val || !val.startsWith('http')) return;
+    debounceRef.current = setTimeout(async () => {
+      setOgFetching(true);
+      const { thumbnail, title: ogTitle } = await fetchOgData(val);
+      setOgThumbnail(thumbnail);
+      if (ogTitle && !title) setTitle(ogTitle);
+      setOgFetching(false);
+    }, 700);
+  }, [title]);
+
+  useEffect(() => () => { if (debounceRef.current) clearTimeout(debounceRef.current); }, []);
+
+  async function handleFile(file) {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = e => {
-      setPreview(e.target.result);
-      setLocalFile(file);
-      if (!title) setTitle(file.name.replace(/\.[^.]+$/, ''));
-    };
-    reader.readAsDataURL(file);
+    setLocalFile(file);
+    if (!title) setTitle(file.name.replace(/\.[^.]+$/, ''));
+
+    if (file.type.startsWith('video/')) {
+      const thumb = await captureVideoThumbnail(file);
+      setPreview(thumb); // show the captured frame as preview
+    } else {
+      const reader = new FileReader();
+      reader.onload = e => setPreview(e.target.result);
+      reader.readAsDataURL(file);
+    }
   }
 
   function handleDrop(e) {
@@ -95,26 +154,61 @@ export default function UploadModal({ onClose, defaultProjectId }) {
     if (file) handleFile(file);
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const finalUrl = localFile ? preview : url;
-    const newItem = {
-      id: 'm' + Date.now(),
+    setUploadError('');
+    setUploading(true);
+
+    let finalUrl = url;
+    let thumbnail = mediaType === 'link' ? ogThumbnail || null : url;
+
+    // Upload local file to Supabase Storage
+    if (localFile) {
+      const ext = localFile.name.split('.').pop();
+      const path = `${user.id}/${Date.now()}.${ext}`;
+      const { error: storageError } = await supabase.storage
+        .from('media')
+        .upload(path, localFile, { upsert: true });
+
+      if (storageError) {
+        setUploadError('Upload failed: ' + storageError.message);
+        setUploading(false);
+        return;
+      }
+
+      const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(path);
+      finalUrl = publicUrl;
+
+      // For videos, upload the captured thumbnail frame separately
+      if (localFile.type.startsWith('video/') && preview) {
+        const thumbPath = `${user.id}/thumb_${Date.now()}.jpg`;
+        const base64 = preview.split(',')[1];
+        const byteArr = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+        const { error: thumbError } = await supabase.storage
+          .from('media')
+          .upload(thumbPath, byteArr, { contentType: 'image/jpeg', upsert: true });
+        if (!thumbError) {
+          const { data: { publicUrl: thumbUrl } } = supabase.storage.from('media').getPublicUrl(thumbPath);
+          thumbnail = thumbUrl;
+        } else {
+          thumbnail = publicUrl; // fallback to video URL
+        }
+      } else {
+        thumbnail = publicUrl;
+      }
+    }
+
+    await addItem({
       type: mediaType,
-      url: finalUrl || url,
-      thumbnail: localFile ? preview : (mediaType === 'link' ? `https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=400` : url),
+      url: finalUrl,
+      thumbnail,
       title: title || 'Untitled',
-      uploadedBy: {
-        id: user.id,
-        name: user.name,
-        avatar: user.avatar,
-      },
       tags: [],
       projectId: selectedProject || null,
       pageId: selectedPage || null,
-      createdAt: Date.now(),
-    };
-    addItem(newItem);
+    });
+
+    setUploading(false);
     onClose();
   }
 
@@ -141,11 +235,11 @@ export default function UploadModal({ onClose, defaultProjectId }) {
         <div style={s.title}>Add media</div>
 
         <form onSubmit={handleSubmit}>
-          {/* Type selector */}
           <label style={s.label}>Type</label>
           <div style={s.typeRow}>
             {MEDIA_TYPES.map(t => (
-              <button key={t} type="button" style={s.typeBtn(mediaType === t)} onClick={() => setMediaType(t)}>
+              <button key={t} type="button" style={s.typeBtn(mediaType === t)}
+                onClick={() => { setMediaType(t); setOgThumbnail(null); setUrl(''); }}>
                 {t.toUpperCase()}
               </button>
             ))}
@@ -181,13 +275,59 @@ export default function UploadModal({ onClose, defaultProjectId }) {
             </>
           )}
 
-          {(mediaType === 'link' || !localFile) && (
+          {/* Link URL input */}
+          {mediaType === 'link' && (
+            <>
+              <label style={s.label}>URL</label>
+              <input
+                style={s.input}
+                placeholder="https://..."
+                value={url}
+                onChange={e => handleLinkUrlChange(e.target.value)}
+                required
+                autoFocus
+              />
+              {/* OG preview */}
+              <AnimatePresence>
+                {ogFetching && (
+                  <motion.div
+                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                    style={{ fontSize: 12, color: '#aaa', marginBottom: 12, marginTop: -8 }}
+                  >
+                    Fetching preview…
+                  </motion.div>
+                )}
+                {ogThumbnail && !ogFetching && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                    style={{ marginBottom: 14, borderRadius: 16, overflow: 'hidden' }}
+                  >
+                    <img
+                      src={ogThumbnail}
+                      alt="Link preview"
+                      style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 16 }}
+                    />
+                  </motion.div>
+                )}
+                {!ogFetching && url.startsWith('http') && !ogThumbnail && (
+                  <motion.div
+                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                    style={{ fontSize: 12, color: '#bbb', marginBottom: 12, marginTop: -8 }}
+                  >
+                    No preview found for this URL
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </>
+          )}
+
+          {/* URL for non-link types without a local file */}
+          {mediaType !== 'link' && !localFile && (
             <input
               style={s.input}
-              placeholder={mediaType === 'link' ? 'https://...' : 'https://example.com/image.png'}
+              placeholder="https://example.com/image.png"
               value={url}
               onChange={e => setUrl(e.target.value)}
-              required={mediaType === 'link' && !localFile}
             />
           )}
 
@@ -200,35 +340,31 @@ export default function UploadModal({ onClose, defaultProjectId }) {
           />
 
           <label style={s.label}>Project (optional)</label>
-          <select
-            style={s.select}
-            value={selectedProject}
-            onChange={e => { setSelectedProject(e.target.value); setSelectedPage(''); }}
-          >
+          <select style={s.select} value={selectedProject}
+            onChange={e => { setSelectedProject(e.target.value); setSelectedPage(''); }}>
             <option value="">No project</option>
-            {projects.map(p => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
+            {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
 
           {currentProject && currentProject.pages.length > 0 && (
             <>
               <label style={s.label}>Page (optional)</label>
-              <select
-                style={s.select}
-                value={selectedPage}
-                onChange={e => setSelectedPage(e.target.value)}
-              >
+              <select style={s.select} value={selectedPage} onChange={e => setSelectedPage(e.target.value)}>
                 <option value="">No page</option>
-                {currentProject.pages.map(pg => (
-                  <option key={pg.id} value={pg.id}>{pg.name}</option>
-                ))}
+                {currentProject.pages.map(pg => <option key={pg.id} value={pg.id}>{pg.name}</option>)}
               </select>
             </>
           )}
 
-          <button type="submit" style={s.btn}>Add to collection</button>
-          <button type="button" style={s.btnSecondary} onClick={onClose}>Cancel</button>
+          {uploadError && (
+            <div style={{ fontSize: 13, color: '#c0392b', background: '#fdf0ef', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
+              {uploadError}
+            </div>
+          )}
+          <button type="submit" style={{ ...s.btn, opacity: uploading ? 0.6 : 1 }} disabled={uploading}>
+            {uploading ? 'Uploading…' : 'Add to collection'}
+          </button>
+          <button type="button" style={s.btnSecondary} onClick={onClose} disabled={uploading}>Cancel</button>
         </form>
       </motion.div>
     </motion.div>
