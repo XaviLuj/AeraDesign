@@ -6,7 +6,7 @@ import ColumnSlider from '../components/ColumnSlider';
 import UploadModal from '../components/UploadModal';
 
 export default function ProjectView({ project, onBack }) {
-  const { getProjectItems, addPage } = useMedia();
+  const { getProjectItems, addPage, refresh } = useMedia();
   const [activePage, setActivePage] = useState(null);
   const [columns, setColumns] = useState(4);
   const [showUpload, setShowUpload] = useState(false);
@@ -18,11 +18,15 @@ export default function ProjectView({ project, onBack }) {
   function handleAddPage(e) {
     e.preventDefault();
     if (!newPageName.trim()) return;
-    const page = { id: 'pg' + Date.now(), name: newPageName.trim() };
-    addPage(project.id, page);
+    addPage(project.id, { name: newPageName.trim() });
     setNewPageName('');
     setAddingPage(false);
-    setActivePage(page.id);
+  }
+
+  async function handleUploadClose() {
+    setShowUpload(false);
+    // Refresh to ensure items saved to Supabase are reflected
+    await refresh();
   }
 
   return (
@@ -140,7 +144,7 @@ export default function ProjectView({ project, onBack }) {
       <AnimatePresence>
         {showUpload && (
           <UploadModal
-            onClose={() => setShowUpload(false)}
+            onClose={handleUploadClose}
             defaultProjectId={project.id}
           />
         )}

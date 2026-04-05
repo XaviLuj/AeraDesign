@@ -8,13 +8,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) loadProfile(session.user);
       else setLoading(false);
     });
 
-    // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) loadProfile(session.user);
       else { setUser(null); setLoading(false); }
@@ -54,31 +52,44 @@ export function AuthProvider({ children }) {
 
     // Upload avatar if provided
     let avatar_url = `https://i.pravatar.cc/150?u=${email}`;
+
     if (avatarData) {
-      const base64 = avatarData.split(',')[1];
-      const byteArr = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-      const ext = avatarData.includes('image/png') ? 'png' : 'jpg';
-      const fileName = `${userId}.${ext}`;
+      try {
+        const base64 = avatarData.split(',')[1];
+        const mimeMatch = avatarData.match(/data:([^;]+);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+        const ext = mime.includes('png') ? 'png' : mime.includes('gif') ? 'gif' : mime.includes('webp') ? 'webp' : 'jpg';
+        const fileName = `${userId}.${ext}`;
+        const byteArr = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
 
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, byteArr, { contentType: `image/${ext}`, upsert: true });
-
-      if (!uploadError) {
-        const { data: { publicUrl } } = supabase.storage
+        const { error: uploadError } = await supabase.storage
           .from('avatars')
-          .getPublicUrl(fileName);
-        avatar_url = publicUrl;
+          .upload(fileName, byteArr, { contentType: mime, upsert: true });
+
+        if (uploadError) {
+          console.error('Avatar upload failed:', uploadError.message);
+        } else {
+          const { data: { publicUrl } } = supabase.storage
+            .from('avatars')
+            .getPublicUrl(fileName);
+          avatar_url = publicUrl;
+        }
+      } catch (err) {
+        console.error('Avatar processing error:', err);
       }
     }
 
-    // Insert profile
-    await supabase.from('profiles').upsert({
+    // Insert profile row
+    const { error: profileError } = await supabase.from('profiles').upsert({
       id: userId,
       name,
       role: role || 'Designer',
       avatar_url,
     });
+
+    if (profileError) {
+      console.error('Profile insert failed:', profileError.message);
+    }
   }
 
   async function resetPassword(email) {

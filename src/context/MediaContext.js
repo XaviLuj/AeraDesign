@@ -88,6 +88,20 @@ export function MediaProvider({ children }) {
     setFolders(prev => [...prev, data]);
   }
 
+  async function updateFolder(folderId, changes) {
+    const { error } = await supabase.from('folders').update({ name: changes.name }).eq('id', folderId);
+    if (error) { console.error('updateFolder error:', error); return; }
+    setFolders(prev => prev.map(f => f.id === folderId ? { ...f, ...changes } : f));
+  }
+
+  async function deleteFolder(folderId) {
+    const { error } = await supabase.from('folders').delete().eq('id', folderId);
+    if (error) { console.error('deleteFolder error:', error); return; }
+    setFolders(prev => prev.filter(f => f.id !== folderId));
+    // Ungroup any projects in this folder
+    setProjects(prev => prev.map(p => p.folderId === folderId ? { ...p, folderId: null, folder_id: null } : p));
+  }
+
   async function addProject(project) {
     const { data, error } = await supabase.from('projects').insert({
       user_id: user.id,
@@ -97,6 +111,26 @@ export function MediaProvider({ children }) {
     }).select().single();
     if (error) { console.error(error); return; }
     setProjects(prev => [...prev, { ...data, folderId: data.folder_id, pages: [] }]);
+  }
+
+  async function updateProject(projectId, changes) {
+    const update = {};
+    if (changes.name !== undefined) update.name = changes.name;
+    if (changes.description !== undefined) update.description = changes.description;
+    if (changes.folderId !== undefined) update.folder_id = changes.folderId;
+
+    const { error } = await supabase.from('projects').update(update).eq('id', projectId);
+    if (error) { console.error('updateProject error:', error); return; }
+    setProjects(prev => prev.map(p =>
+      p.id === projectId ? { ...p, ...changes } : p
+    ));
+  }
+
+  async function deleteProject(projectId) {
+    const { error } = await supabase.from('projects').delete().eq('id', projectId);
+    if (error) { console.error('deleteProject error:', error); return; }
+    setProjects(prev => prev.filter(p => p.id !== projectId));
+    setItems(prev => prev.filter(i => i.projectId !== projectId));
   }
 
   async function addPage(projectId, page) {
@@ -133,7 +167,9 @@ export function MediaProvider({ children }) {
   return (
     <MediaContext.Provider value={{
       items, folders, projects, loading,
-      addItem, addFolder, addProject, addPage,
+      addItem, addFolder, updateFolder, deleteFolder,
+      addProject, updateProject, deleteProject,
+      addPage,
       deleteItem, updateItem,
       getProjectItems, refresh: fetchAll,
     }}>
