@@ -225,17 +225,6 @@ export default function Projects({ searchQuery, showNewProject, setShowNewProjec
                 fontSize: 14, outline: 'none', background: '#fff',
               }}
             />
-            <select
-              value={newProjectFolder}
-              onChange={e => setNewProjectFolder(e.target.value)}
-              style={{
-                padding: '10px 14px', borderRadius: 14, border: '1.5px solid #ccc',
-                fontSize: 13, outline: 'none', background: '#fff',
-              }}
-            >
-              <option value="">No folder</option>
-              {folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-            </select>
             <button type="submit" style={{
               padding: '10px 16px', borderRadius: 32, background: '#0a0a0a', color: '#fff',
               fontSize: 13, fontWeight: 500, border: 'none', cursor: 'pointer',
@@ -267,10 +256,7 @@ export default function Projects({ searchQuery, showNewProject, setShowNewProjec
           <RenameModal
             label={renaming.type}
             current={renaming.name}
-            onSave={name => {
-              if (renaming.type === 'project') updateProject(renaming.id, { name });
-              else updateFolder(renaming.id, { name });
-            }}
+            onSave={name => updateProject(renaming.id, { name })}
             onClose={() => setRenaming(null)}
           />
         )}
