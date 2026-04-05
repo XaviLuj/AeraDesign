@@ -6,13 +6,6 @@ import ProjectView from './ProjectView';
 const s = {
   section: { marginBottom: 36 },
   sectionTitle: { fontSize: 13, fontWeight: 600, color: '#888', marginBottom: 12, letterSpacing: '0.04em', textTransform: 'uppercase' },
-  folderCard: {
-    background: '#fff', borderRadius: 24, padding: '20px 24px',
-    cursor: 'pointer', transition: 'box-shadow 0.15s',
-    border: '1px solid #ebebeb',
-  },
-  folderName: { fontSize: 16, fontWeight: 600, color: '#0a0a0a', marginBottom: 3 },
-  folderMeta: { fontSize: 13, color: '#aaa' },
   projectGrid: {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
@@ -182,17 +175,13 @@ function RenameModal({ label, current, onSave, onClose }) {
   );
 }
 
-export default function Projects({ searchQuery, showNewProject, setShowNewProject, showNewFolder, setShowNewFolder }) {
-  const { folders, projects, items, addProject, addFolder, updateProject, deleteProject, updateFolder, deleteFolder } = useMedia();
+export default function Projects({ searchQuery, showNewProject, setShowNewProject }) {
+  const { projects, items, addProject, updateProject, deleteProject } = useMedia();
   const [activeProjectId, setActiveProjectId] = useState(null);
   const [newProjectName, setNewProjectName] = useState('');
-  const [newProjectFolder, setNewProjectFolder] = useState('');
-  const [newFolderName, setNewFolderName] = useState('');
 
-  const [expandedFolders, setExpandedFolders] = useState([]);
-  const [renaming, setRenaming] = useState(null); // { type: 'project'|'folder', id, name }
+  const [renaming, setRenaming] = useState(null);
 
-  // Always read the live project from context so data is never stale
   const activeProject = activeProjectId ? projects.find(p => p.id === activeProjectId) : null;
 
   if (activeProject) {
@@ -203,34 +192,13 @@ export default function Projects({ searchQuery, showNewProject, setShowNewProjec
     ? projects.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()))
     : projects;
 
-  function toggleFolder(fId) {
-    setExpandedFolders(prev =>
-      prev.includes(fId) ? prev.filter(id => id !== fId) : [...prev, fId]
-    );
-  }
-
   async function handleAddProject(e) {
     e.preventDefault();
     if (!newProjectName.trim()) return;
-    await addProject({
-      name: newProjectName.trim(),
-      folderId: newProjectFolder || null,
-      description: '',
-    });
+    await addProject({ name: newProjectName.trim(), description: '' });
     setNewProjectName('');
-    setNewProjectFolder('');
     setShowNewProject(false);
   }
-
-  async function handleAddFolder(e) {
-    e.preventDefault();
-    if (!newFolderName.trim()) return;
-    await addFolder({ name: newFolderName.trim() });
-    setNewFolderName('');
-    setShowNewFolder(false);
-  }
-
-  const ungrouped = filtered.filter(p => !p.folderId);
 
   return (
     <motion.div
@@ -238,106 +206,6 @@ export default function Projects({ searchQuery, showNewProject, setShowNewProjec
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
-      {/* Folders section */}
-      {!searchQuery && (
-        <div style={s.section}>
-          <div style={{ marginBottom: 12 }}>
-            <div style={s.sectionTitle}>Folders</div>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {folders.map(folder => {
-              const folderProjects = projects.filter(p => p.folderId === folder.id);
-              const expanded = expandedFolders.includes(folder.id);
-              return (
-                <div key={folder.id}>
-                  <div
-                    style={{ ...s.folderCard, display: 'flex', alignItems: 'center' }}
-                    onClick={() => toggleFolder(folder.id)}
-                  >
-                    <svg
-                      width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#aaa" strokeWidth="1.8"
-                      style={{ marginRight: 10, transition: 'transform 0.2s', transform: expanded ? 'rotate(90deg)' : 'none' }}
-                    >
-                      <polyline points="5 2 11 7 5 12"/>
-                    </svg>
-                    <div style={{ flex: 1 }}>
-                      <div style={s.folderName}>{folder.name}</div>
-                      <div style={s.folderMeta}>{folderProjects.length} {folderProjects.length === 1 ? 'project' : 'projects'}</div>
-                    </div>
-                    {/* Folder actions */}
-                    <div style={{ display: 'flex', gap: 5 }} onClick={e => e.stopPropagation()}>
-                      <button style={s.iconBtn} title="Rename"
-                        onClick={() => setRenaming({ type: 'folder', id: folder.id, name: folder.name })}>
-                        <svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="#555" strokeWidth="1.8">
-                          <path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z"/>
-                        </svg>
-                      </button>
-                      <button style={s.iconBtn} title="Delete folder"
-                        onClick={() => deleteFolder(folder.id)}>
-                        <svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="#555" strokeWidth="1.8">
-                          <polyline points="2 4 12 4"/>
-                          <path d="M5 4V2h4v2"/>
-                          <path d="M3 4l1 8h6l1-8"/>
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-
-                  <AnimatePresence>
-                    {expanded && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        style={{ overflow: 'hidden' }}
-                      >
-                        <div style={{ ...s.projectGrid, padding: '10px 0 4px 0' }}>
-                          {folderProjects.map(p => (
-                            <ProjectCard
-                              key={p.id}
-                              project={p}
-                              items={items}
-                              onClick={() => setActiveProjectId(p.id)}
-                              onEdit={() => setRenaming({ type: 'project', id: p.id, name: p.name })}
-                              onDelete={() => deleteProject(p.id)}
-                            />
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            })}
-
-            {/* New folder form */}
-            {showNewFolder && (
-              <form onSubmit={handleAddFolder} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input
-                  autoFocus
-                  value={newFolderName}
-                  onChange={e => setNewFolderName(e.target.value)}
-                  placeholder="Folder name"
-                  style={{
-                    flex: 1, padding: '10px 14px', borderRadius: 14, border: '1.5px solid #ccc',
-                    fontSize: 14, outline: 'none', background: '#fff',
-                  }}
-                />
-                <button type="submit" style={{
-                  padding: '10px 16px', borderRadius: 32, background: '#0a0a0a', color: '#fff',
-                  fontSize: 13, fontWeight: 500, border: 'none', cursor: 'pointer',
-                }}>Create</button>
-                <button type="button" onClick={() => setShowNewFolder(false)} style={{
-                  padding: '10px 16px', borderRadius: 32, background: '#e5e5ea', color: '#555',
-                  fontSize: 13, border: 'none', cursor: 'pointer',
-                }}>Cancel</button>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* Projects section */}
       <div style={s.section}>
         <div style={{ marginBottom: 12 }}>
@@ -380,7 +248,7 @@ export default function Projects({ searchQuery, showNewProject, setShowNewProjec
         )}
 
         <div style={s.projectGrid}>
-          {(searchQuery ? filtered : ungrouped).map(p => (
+          {filtered.map(p => (
             <ProjectCard
               key={p.id}
               project={p}

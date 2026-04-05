@@ -15,7 +15,6 @@ function AppShell() {
   const [showUpload, setShowUpload] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showNewProject, setShowNewProject] = useState(false);
-  const [showNewFolder, setShowNewFolder] = useState(false);
 
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--bg)' }}>
@@ -33,7 +32,6 @@ function AppShell() {
         setView={setView}
         onUpload={() => setShowUpload(true)}
         onNewProject={() => setShowNewProject(true)}
-        onNewFolder={() => setShowNewFolder(true)}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
       />
@@ -61,8 +59,6 @@ function AppShell() {
               searchQuery={searchQuery}
               showNewProject={showNewProject}
               setShowNewProject={setShowNewProject}
-              showNewFolder={showNewFolder}
-              setShowNewFolder={setShowNewFolder}
             />
           </motion.div>
         )}

@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 
-export default function Header({ view, setView, onUpload, onNewProject, onNewFolder, searchQuery, setSearchQuery }) {
+export default function Header({ view, setView, onUpload, onNewProject, searchQuery, setSearchQuery }) {
   const { user, logout } = useAuth();
   const [dropOpen, setDropOpen] = useState(false);
   const dropRef = useRef(null);
@@ -94,30 +94,21 @@ export default function Header({ view, setView, onUpload, onNewProject, onNewFol
       {/* Right: upload + avatar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'flex-end' }}>
         {view === 'projects' ? (
-          <>
-            <button
-              onClick={onNewFolder}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                padding: '8px 18px', borderRadius: 32, fontSize: 13.5, fontWeight: 500,
-                background: '#0a0a0a', color: '#fff', cursor: 'pointer', border: 'none',
-                flexShrink: 0,
-              }}
-            >
-              New folder
-            </button>
-            <button
-              onClick={onNewProject}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                padding: '8px 16px', borderRadius: 32, fontSize: 13.5, fontWeight: 500,
-                background: '#e0e0eb', color: '#3a3a4a', cursor: 'pointer', border: 'none',
-                flexShrink: 0,
-              }}
-            >
-              New project
-            </button>
-          </>
+          <button
+            onClick={onNewProject}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              padding: '8px 18px', borderRadius: 32, fontSize: 13.5, fontWeight: 500,
+              background: '#0a0a0a', color: '#fff', cursor: 'pointer', border: 'none',
+              flexShrink: 0,
+            }}
+          >
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="7" y1="1" x2="7" y2="13"/>
+              <line x1="1" y1="7" x2="13" y2="7"/>
+            </svg>
+            New project
+          </button>
         ) : (
           <button
             onClick={onUpload}
