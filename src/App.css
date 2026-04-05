@@ -1,9 +1,17 @@
+:root {
+  --bg: #f2f2f7;
+}
+
+body {
+  background: var(--bg);
+}
+
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
   border-radius: 99px;
-  background: #d0d0d0;
+  background: #c7c7cc;
   outline: none;
 }
 

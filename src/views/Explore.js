@@ -42,7 +42,7 @@ export default function Explore({ searchQuery }) {
               onClick={() => setFilter(f)}
               style={{
                 padding: '6px 14px', borderRadius: 32, fontSize: 13, fontWeight: 500,
-                background: filter === f ? '#0a0a0a' : '#e8e8e8',
+                background: filter === f ? '#0a0a0a' : '#e5e5ea',
                 color: filter === f ? '#fff' : '#555',
                 border: 'none', cursor: 'pointer', transition: 'all 0.15s',
               }}

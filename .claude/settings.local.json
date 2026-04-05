@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx create-react-app:*)",
+      "Bash(npx create-react-app@latest .)",
+      "Bash(npm --version)",
+      "Bash(export PATH=\"/usr/local/bin:/opt/homebrew/bin:$PATH\")",
+      "Read(//usr/local/bin/**)",
+      "Read(//usr/**)",
+      "Bash(export PATH=\"$HOME/.nvm/versions/node/v24.13.1/bin:$PATH\")",
+      "Bash(npm install:*)",
+      "Bash(npm run:*)",
+      "mcp__Claude_Preview__preview_start",
+      "Bash(chmod +x \"/Users/xavierlujanarnau/Documents/Design Showcase Web/start.sh\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3000)",
+      "Bash(chmod +x /tmp/dsw_start.sh)",
+      "Bash(mv app/src .)",
+      "Bash(mv app/public .)",
+      "Bash(mv app/package.json .)",
+      "Bash(mv app/package-lock.json .)",
+      "Bash(mv app/node_modules .)"
+    ]
+  }
+}

@@ -19,12 +19,12 @@ const s = {
     gap: 12,
   },
   projectCard: {
-    background: '#fff', borderRadius: 24, overflow: 'hidden',
-    cursor: 'pointer', border: '1px solid #ebebeb', transition: 'box-shadow 0.15s',
+    background: '#fff', borderRadius: 20, overflow: 'hidden',
+    cursor: 'pointer', border: '1px solid #e5e5ea', transition: 'box-shadow 0.15s',
   },
   projectCover: {
-    display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4,
-    padding: 4, height: 160, background: '#f0f0f0',
+    display: 'flex', flexDirection: 'row', gap: 3,
+    padding: 4, height: 120, background: '#e5e5ea',
   },
   projectInfo: { padding: '14px 18px' },
   projectName: { fontSize: 15, fontWeight: 600 },
@@ -66,7 +66,7 @@ function ProjectCard({ project, items, onClick, onEdit, onDelete }) {
       <div onClick={onClick}>
         <div style={s.projectCover}>
           {[0,1,2,3].map(i => (
-            <div key={i} style={{ borderRadius: 10, overflow: 'hidden', background: '#e2e2e2' }}>
+            <div key={i} style={{ flex: 1, borderRadius: 8, overflow: 'hidden', background: '#d1d1d6' }}>
               {coverItems[i] ? (
                 <img
                   src={coverItems[i].thumbnail}
@@ -165,7 +165,7 @@ function RenameModal({ label, current, onSave, onClose }) {
           }}>Save</button>
           <button type="button" onClick={onClose} style={{
             width: '100%', padding: '11px', borderRadius: 32, fontSize: 13.5,
-            background: '#f0f0f0', color: '#555', border: 'none', cursor: 'pointer',
+            background: '#f0f0f5', color: '#555', border: 'none', cursor: 'pointer',
           }}>Cancel</button>
         </form>
       </motion.div>
@@ -333,7 +333,7 @@ export default function Projects({ searchQuery }) {
                   fontSize: 13, fontWeight: 500, border: 'none', cursor: 'pointer',
                 }}>Create</button>
                 <button type="button" onClick={() => setShowNewFolder(false)} style={{
-                  padding: '10px 16px', borderRadius: 32, background: '#e8e8e8', color: '#555',
+                  padding: '10px 16px', borderRadius: 32, background: '#e5e5ea', color: '#555',
                   fontSize: 13, border: 'none', cursor: 'pointer',
                 }}>Cancel</button>
               </form>
@@ -386,7 +386,7 @@ export default function Projects({ searchQuery }) {
               fontSize: 13, fontWeight: 500, border: 'none', cursor: 'pointer',
             }}>Create</button>
             <button type="button" onClick={() => setShowNewProject(false)} style={{
-              padding: '10px 16px', borderRadius: 32, background: '#e8e8e8', color: '#555',
+              padding: '10px 16px', borderRadius: 32, background: '#e5e5ea', color: '#555',
               fontSize: 13, border: 'none', cursor: 'pointer',
             }}>Cancel</button>
           </form>

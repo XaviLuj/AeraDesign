@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "design-showcase",
+      "runtimeExecutable": "/bin/bash",
+      "runtimeArgs": ["/tmp/dsw_start.sh"],
+      "port": 3000
+    }
+  ]
+}

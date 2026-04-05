@@ -322,7 +322,7 @@ export default function MediaCard({ item }) {
     <>
       <motion.div
         style={{
-          borderRadius: 24, overflow: 'hidden', background: '#e8e8e8',
+          borderRadius: 24, overflow: 'hidden', background: '#e5e5ea',
           position: 'relative', cursor: isLink ? 'pointer' : 'zoom-in',
           display: 'block', width: '100%',
         }}
@@ -363,7 +363,7 @@ export default function MediaCard({ item }) {
         {isLink && (
           <div style={{
             position: 'absolute', top: 10, right: 10,
-            background: 'rgba(255,255,255,0.9)', borderRadius: 8,
+            background: 'rgba(242,242,247,0.95)', borderRadius: 8,
             width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#666" strokeWidth="1.8">
@@ -398,7 +398,7 @@ export default function MediaCard({ item }) {
                   title="Add to project"
                   style={{
                     width: 30, height: 30, borderRadius: '50%',
-                    background: 'rgba(255,255,255,0.9)', border: 'none',
+                    background: 'rgba(242,242,247,0.95)', border: 'none',
                     cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}
                 >
@@ -419,7 +419,7 @@ export default function MediaCard({ item }) {
                       title="Edit"
                       style={{
                         width: 30, height: 30, borderRadius: '50%',
-                        background: 'rgba(255,255,255,0.9)', border: 'none',
+                        background: 'rgba(242,242,247,0.95)', border: 'none',
                         cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                       }}
                     >
@@ -446,7 +446,7 @@ export default function MediaCard({ item }) {
                         title="Delete"
                         style={{
                           width: 30, height: 30, borderRadius: '50%',
-                          background: 'rgba(255,255,255,0.9)', border: 'none',
+                          background: 'rgba(242,242,247,0.95)', border: 'none',
                           cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                         }}
                       >
@@ -468,7 +468,7 @@ export default function MediaCard({ item }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                 <img src={item.uploadedBy?.avatar} alt={item.uploadedBy?.name}
                   style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', border: '1.5px solid rgba(255,255,255,0.7)' }} />
-                <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.9)', fontWeight: 400 }}>
+                <span style={{ fontSize: 12, color: 'rgba(242,242,247,0.95)', fontWeight: 400 }}>
                   {item.uploadedBy?.name}
                 </span>
               </div>
